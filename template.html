@@ -1,43 +1,88 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AzureRM module catalog</title>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terraform Module Catalog</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#182c43;background:#f4f7fa;font:15px/1.55 system-ui,sans-serif}
-main,header>div{max-width:1120px;margin:auto;padding:28px 5%}header{background:#11273c;color:white;border-top:5px solid #5edacc}
-h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1.5px;line-height:1.15;margin:15px 0}
-small{letter-spacing:2px;color:#80e5dc;font-weight:bold}header p{color:#c4d7e7;margin-bottom:0}
-nav,summary,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-input,select,button{border:1px solid #bac9d9;border-radius:7px;background:white;color:inherit;font:inherit;padding:10px}
-input{flex:1;min-width:200px}button,summary{cursor:pointer}button:hover{background:#ddf7f5}
-details{background:white;border:1px solid #d6e1ec;margin:9px 0;border-radius:9px;overflow:hidden}
-summary{padding:17px}summary:before{content:'+';color:#08756d;font-size:20px}details[open] summary:before{content:'−'}
-summary b{flex:1;min-width:185px;overflow-wrap:anywhere}summary span,#total{color:#52687d;font-size:13px}
+*{box-sizing:border-box}body{margin:0;color:#162b3c;background:#f5f7f9;font:15px/1.55 system-ui,sans-serif}
+main,header>div{max-width:1160px;margin:auto;padding:28px 5%}header{background:#102638;color:white;padding-bottom:45px}
+header a{color:#ade7de}header p{color:#c6d7e3;margin:0}h1{font-size:clamp(28px,5vw,46px);line-height:1.15;letter-spacing:-1.6px;margin:28px 0 12px}
+h2{font-size:21px;letter-spacing:-.5px;margin:0}small{font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:2px}
+nav,.row,summary,.links,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row{justify-content:space-between}a{color:#00645e;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+#clouds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:-64px 0 32px}
+#clouds a{display:grid;gap:7px;padding:16px 18px;text-decoration:none;color:inherit;background:white;border:1px solid #d8e0e7;border-radius:12px;box-shadow:0 4px 12px #10263808}
+#clouds a[aria-current],#clouds a:hover{border-color:var(--tone);box-shadow:inset 0 3px var(--tone)}
+#clouds b{font-size:17px}#clouds b:before{content:'';display:inline-block;background:var(--tone);width:10px;height:10px;margin-right:9px;border-radius:3px}
+#clouds span,#total,summary span,.muted{color:#516675;font-size:13px}
+#stats{margin:8px 0 20px;font-size:14px;color:#435d70}
+input,select,button{border:1px solid #becbd5;border-radius:7px;background:white;color:inherit;font:inherit;padding:10px 12px;max-width:100%}
+input{flex:1;min-width:190px}button,summary{cursor:pointer}button:hover{background:#e0f4f0}
+details,.empty{background:white;border:1px solid #dce4e9;margin:8px 0;border-radius:9px;overflow:hidden}
+summary{padding:15px 18px;list-style:none}summary::-webkit-details-marker{display:none}
+summary:before{content:'+';color:#007169;font-size:19px}details[open] summary:before{content:'−'}
+summary b{flex:1;min-width:155px;overflow-wrap:anywhere}summary .success{color:#0a735c}
 em{font-style:normal;background:#edf3fb;color:#264d77;border-radius:6px;padding:4px 9px;font-size:13px}
-.info{border-top:1px solid #d6e1ec;padding:0 20px 20px;overflow-wrap:anywhere}
+.info{border-top:1px solid #dce4e9;padding:0 20px 20px;overflow-wrap:anywhere}
 code{display:block;overflow:auto;background:#11273c;color:#99efe1;padding:13px;border-radius:6px;white-space:pre}
-a{color:#00665f}footer{margin-top:30px}button{font-size:13px;padding:6px 10px}
+footer{margin:28px 0;font-size:14px}button{font-size:13px;padding:6px 10px}.empty{padding:32px;text-align:center}
+@media(max-width:780px){#clouds{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#clouds a{padding:13px}summary b{min-width:65%}input{flex-basis:100%}select{flex:1;min-width:0}}
 </style>
-<header><div><small>MICHAELBRISTER &nbsp; / &nbsp; TERRAFORM</small><h1>AzureRM module catalog</h1>
-<p>{{count}} modules &nbsp; · &nbsp; {{released}} released &nbsp; · &nbsp; GitHub sources</p></div></header>
-<main><nav><input id="query" aria-label="Search modules" placeholder="Search by module or dependency">
-<select id="category" aria-label="Category"><option value="">All categories</option>{{categories}}</select>
-<select id="state" aria-label="Release status"><option value="">All statuses</option></select></nav>
+<header><div><div class="row"><small>Michaelbrister &nbsp; / &nbsp; Infrastructure</small><a href="https://github.com/michaelbrister/terraform-module-catalog">GitHub ↗</a></div>
+<h1>Terraform Module Catalog</h1><p>Browse modules by cloud, check dependencies and copy versioned Git sources.</p></div></header>
+<main>
+<nav id="clouds" aria-label="Cloud providers"></nav>
+<div class="row"><h2 id="section"></h2><a id="reset" href="#all">All clouds</a></div>
+<div id="stats"></div>
+<nav aria-label="Filter modules"><input type="search" id="query" aria-label="Search modules" placeholder="Search by module or dependency">
+<select id="category" aria-label="Category"></select><select id="state" aria-label="Release status"></select>
+<select id="order" aria-label="Sort"><option value="name">Name A–Z</option><option value="recent">Latest tagged commit</option></select></nav>
 <p id="total" role="status"></p><section id="results"></section>
-<footer><a href="modules.json">Download inventory</a> · <a href="readiness.md">Release order</a> · <a href="coverage.md">Coverage</a> · <a href="dependencies.md">Dependencies</a> · <a href="updates.md">Pin updates</a></footer></main>
+<footer id="reports"></footer>
+<details><summary><b>Module standards</b></summary><div class="info"><p>Use terraform-azurerm-NAME, terraform-aws-NAME or terraform-google-NAME. Include a README, examples/basic and mocked tests. Pin Git dependencies to reviewed commits or protected version tags.</p>
+<p><a href="https://github.com/michaelbrister/terraform-policies">Provider policies</a> · <a href="https://github.com/michaelbrister/terraform-module-workflows">Testing and release workflows</a></p></div></details>
+</main>
 <script type="application/json" id="inventory">{{data}}</script>
 <script>
+const clouds={{clouds}}, colors={all:'#007f73',azurerm:'#0975cd',aws:'#ce7300',google:'#42855d'};
 const get=id=>document.getElementById(id), data=JSON.parse(get('inventory').textContent);
 function add(parent,tag,text=''){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
-for(const s of new Set(data.map(r=>r.status)))add(get('state'),'option',s);
+function options(id,label,items){
+ const el=get(id);el.replaceChildren();add(el,'option',label).value='';
+ for(const item of [...new Set(items)].sort())add(el,'option',item).value=item;
+}
 const pins=d=>Object.entries(d).map(([n,p])=>n+' @ '+p).join(', ')||'None';
+let current,scope;
+function navigate(){
+ current=Object.hasOwn(clouds,location.hash.slice(1))?location.hash.slice(1):'all';
+ const menu=get('clouds');menu.replaceChildren();
+ for(const [id,label] of Object.entries({all:'All clouds',...clouds})){
+  const rows=data.filter(r=>id==='all'||r.provider===id), released=rows.filter(r=>r.version).length;
+  const a=add(menu,'a');a.href='#'+id;a.style.setProperty('--tone',colors[id]);
+  add(a,'b',label);add(a,'span',rows.length?rows.length+' modules · '+released+' released':'No modules yet');
+  if(id===current){a.setAttribute('aria-current','page');scope=rows}
+ }
+ const label=clouds[current]||'All clouds';
+ get('section').textContent=current==='all'?'All modules':label+' modules';
+ document.title=label+' · Terraform Module Catalog';
+ get('reset').hidden=current==='all';
+ get('stats').textContent=scope.length?['CI passing '+scope.filter(r=>r.ci==='success').length+'/'+scope.filter(r=>r.repo).length,...['Terratest','Conftest'].map(c=>c+' '+scope.filter(r=>r.checks[c]).length+'/'+scope.length)].join('    ·    '):'';
+ options('category','All categories',scope.map(r=>r.category));options('state','All statuses',scope.map(r=>r.status));
+ const reports=get('reports');reports.replaceChildren();
+ for(const [file,title] of Object.entries({'modules.json':'Inventory','dependencies.md':'Dependencies','readiness.md':'Release order','updates.md':'Pin updates','coverage.md':'Coverage'}))
+  add(reports,'a',title).href=(current==='all'?'':current+'/')+file;
+ render();
+}
 function render(){
  const q=get('query').value.trim().toLowerCase(), area=get('results');area.replaceChildren();
- for(const r of data){
+ const recent=get('order').value==='recent';
+ const sorted=[...scope].sort((a,b)=>(recent?((Date.parse(b.tagged_commit_date)||0)-(Date.parse(a.tagged_commit_date)||0)):0)||a.name.localeCompare(b.name));
+ for(const r of sorted){
  if(get('category').value && get('category').value!==r.category)continue;
  if(get('state').value && get('state').value!==r.status)continue;
- if(![r.name,r.title,r.category,...Object.keys(r.deps)].join(' ').toLowerCase().includes(q))continue;
+ if(![r.id,clouds[r.provider],r.title,r.category,...Object.keys(r.deps)].join(' ').toLowerCase().includes(q))continue;
  const el=add(area,'details'),top=add(el,'summary');
- add(top,'b',r.name);add(top,'span',r.category);add(top,'span','CI · '+r.ci);add(top,'em',r.version||r.status);
+ add(top,'b',r.name);add(top,'span',clouds[r.provider]);add(top,'span',r.category);
+ add(top,'span','CI · '+r.ci).className=r.ci==='success'?'success':'';add(top,'em',r.version||r.status);
  const detail=add(el,'div');detail.className='info';
  add(detail,'h3',r.title);
  if(r.version){
@@ -47,6 +92,7 @@ function render(){
  const copy=add(links,'button','Copy source');
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(snippet);copy.textContent='Copied'}catch{copy.textContent='Select the source above'}};
  for(const [label,path] of [['Release docs','/tree/'+r.version],['Current source',''],['Actions','/actions']])add(links,'a',label).href=r.repo+path;
+ if(r.tagged_commit_date)add(detail,'p','Tagged commit · '+r.tagged_commit_date.slice(0,10));
  add(detail,'p','Release dependencies · '+pins(r.release_deps));
  }
  if(!r.version||pins(r.deps)!==pins(r.release_deps))add(detail,'p','Current dependencies · '+pins(r.deps));
@@ -55,8 +101,20 @@ function render(){
  if(Object.keys(r.changes).length)add(detail,'p','Dependency updates · '+pins(r.changes));
  add(detail,'p','Configured checks and files · '+Object.keys(r.checks).filter(k=>r.checks[k]).join(', '));
  }
- get('total').textContent=area.children.length+' of '+data.length+' modules';
+ const count=area.children.length;
+ get('total').textContent=count+' of '+scope.length+' modules';
+ if(!count){
+ const box=add(area,'div');box.className='empty';
+ if(!scope.length){
+ add(box,'h2','No '+clouds[current]+' modules yet');
+ add(box,'p','Released terraform-'+current+'-* repositories will appear here on the next catalog refresh.');
+ add(box,'a','Browse all clouds').href='#all';
+ }else{
+ add(box,'p','No modules match these filters.');
+ add(box,'button','Clear filters').onclick=()=>{get('query').value='';navigate()};
+ }
+ }
 }
-for(const id of ['query','category','state'])get(id).oninput=render;
-render();
+for(const id of ['query','category','state','order'])get(id).oninput=render;
+window.addEventListener('hashchange',navigate);navigate();
 </script></html>

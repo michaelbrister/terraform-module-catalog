@@ -1,11 +1,10 @@
 import argparse
 from collections import Counter
-from html import escape
 import json
 from pathlib import Path
 import re
 
-from discover import TAG, discover, latest, local
+from discover import CLOUDS, TAG, discover, latest, local
 
 
 def analyze(rows):
@@ -43,24 +42,36 @@ def analyze(rows):
 
 
 def reports(rows, out):
+    write_reports(rows, out, "All clouds")
+    for provider, label in CLOUDS.items():
+        selected = {k: r for k, r in rows.items() if r["provider"] == provider}
+        write_reports(selected, out / provider, label)
+    page = Path(__file__).with_name("template.html").read_text()
+    data = sorted(rows.values(), key=lambda r: r["id"])
+    page = page.replace("{{clouds}}", json.dumps(CLOUDS))
+    (out / "index.html").write_text(page.replace("{{data}}", json.dumps(data).replace("<", r"\u003c")))
+    print(len(data), dict(Counter(r["status"] for r in data)))
+
+
+def write_reports(rows, out, label):
     out.mkdir(parents=True, exist_ok=True)
-    data = sorted(rows.values(), key=lambda r: (r["category"], r["name"]))
+    data = sorted(rows.values(), key=lambda r: (r["category"], r["id"]))
     (out/"modules.json").write_text(json.dumps(data, indent=2, sort_keys=True)+"\n")
     counts = Counter(r["status"] for r in data)
-    index = ["# AzureRM module catalog", "", " · ".join(f"{k} {v}" for k,v in sorted(counts.items())),
-             "", "[Search catalog](index.html) · [Dependencies](dependencies.md) · [Release readiness](readiness.md) · [Coverage](coverage.md)", ""]
+    index = [f"# Terraform module catalog · {label}", "", " · ".join(f"{k} {v}" for k,v in sorted(counts.items())),
+             "", ("[Search catalog](index.html)" if label == "All clouds" else f"[Search catalog](../index.html#{out.name})") + " · [Dependencies](dependencies.md) · [Release readiness](readiness.md) · [Coverage](coverage.md)", ""]
     graph = ["# Dependencies", "", "Arrows point from consumer to dependency. The table shows direct reverse dependencies.", "",
              "| Module | Used by |", "|---|---|"]
     edges = []
     changes = ["# Dependency updates", "", "| Module | Dependency | Current | Action |", "|---|---|---|---|"]
     coverage = ["# Configuration coverage", "", "Presence in the current source tree, independent of CI outcome.", "",
                 "| Standard | Present | Missing |", "|---|---|---|"]
-    for check in data[0]["checks"]:
-        missing = sorted(r["name"] for r in data if not r["checks"][check])
+    for check in (data[0]["checks"] if data else []):
+        missing = sorted(r["id"] for r in data if not r["checks"][check])
         coverage.append(f"| {check} | {len(data)-len(missing)}/{len(data)} | {', '.join(missing) or '—'} |")
     previous = None
     for r in data:
-        n = r["name"]
+        n = r["id"]
         if previous != r["category"]:
             previous = r["category"]
             index.extend(["", "## "+previous, "", "| Module | Release | CI | Dependencies | Status |", "|---|---|---|---|---|"])
@@ -68,16 +79,16 @@ def reports(rows, out):
         index.append(f"| {link} | {r['version'] or '—'} | {r['ci']} | {len(r['deps'])} | {r['status']} |")
         graph.append(f"| {n} | {', '.join(r['used_by']) or '—'} |")
         for d in r["deps"]:
-            edges.append(f'    m_{n.replace("-", "_")}["{n}"] --> m_{d.replace("-", "_")}["{d}"]')
+            edges.append(f'    m_{n.replace("-", "_").replace("/", "__")}["{n}"] --> m_{d.replace("-", "_").replace("/", "__")}["{d}"]')
         for d, change in r["changes"].items():
             changes.append(f"| {n} | {d} | {r['deps'][d]} | {change} |")
     if edges:
         graph.extend(["", "```mermaid", "flowchart LR", *edges, "```"])
     ready = ["# Release readiness", "", "Each wave assumes the earlier releases succeeded. Run CI and clean consumer validation before approval.",
              "", "[Dependency updates](updates.md)", "", "| Wave | Module | State | Missing releases |", "|---|---|---|---|"]
-    for r in sorted(data, key=lambda r: (r["wave"] or 999, -len(r["used_by"]), r["name"])):
+    for r in sorted(data, key=lambda r: (r["wave"] or 999, -len(r["used_by"]), r["id"])):
         if not r["version"]:
-            ready.append(f"| {r['wave'] or 'unresolved'} | {r['name']} | {r['status']} | {', '.join(r['blocked_by']) or '—'} |")
+            ready.append(f"| {r['wave'] or 'unresolved'} | {r['id']} | {r['status']} | {', '.join(r['blocked_by']) or '—'} |")
     if len(ready) == 8:
         ready.append("| — | No pending modules | — | — |")
     if len(changes) == 4:
@@ -85,11 +96,6 @@ def reports(rows, out):
     for filename, lines in [("README", index), ("readiness", ready), ("coverage", coverage),
                             ("dependencies", graph), ("updates", changes)]:
         (out/(filename+".md")).write_text("\n".join(lines)+"\n")
-    page = Path(__file__).with_name("template.html").read_text()
-    page = page.replace("{{categories}}", "".join(f"<option>{escape(c)}</option>" for c in sorted({r["category"] for r in data})))
-    page = page.replace("{{count}}", str(len(data))).replace("{{released}}", str(counts["Released"]))
-    (out/"index.html").write_text(page.replace("{{data}}", json.dumps(data).replace("<", r"\u003c")))
-    print(len(data), dict(counts))
 
 
 def public(rows):

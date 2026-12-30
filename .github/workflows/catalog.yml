@@ -1,4 +1,4 @@
-name: Refresh AzureRM catalog
+name: Refresh Terraform module catalog
 on:
   push:
     branches: [main]
