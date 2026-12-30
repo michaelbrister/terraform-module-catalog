@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AzureRM module catalog</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182c43;background:#f4f7fa;font:15px/1.55 system-ui,sans-serif}
+main,header>div{max-width:1120px;margin:auto;padding:28px 5%}header{background:#11273c;color:white;border-top:5px solid #5edacc}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1.5px;line-height:1.15;margin:15px 0}
+small{letter-spacing:2px;color:#80e5dc;font-weight:bold}header p{color:#c4d7e7;margin-bottom:0}
+nav,summary,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+input,select,button{border:1px solid #bac9d9;border-radius:7px;background:white;color:inherit;font:inherit;padding:10px}
+input{flex:1;min-width:200px}button,summary{cursor:pointer}button:hover{background:#ddf7f5}
+details{background:white;border:1px solid #d6e1ec;margin:9px 0;border-radius:9px;overflow:hidden}
+summary{padding:17px}summary:before{content:'+';color:#08756d;font-size:20px}details[open] summary:before{content:'−'}
+summary b{flex:1;min-width:185px;overflow-wrap:anywhere}summary span,#total{color:#52687d;font-size:13px}
+em{font-style:normal;background:#edf3fb;color:#264d77;border-radius:6px;padding:4px 9px;font-size:13px}
+.info{border-top:1px solid #d6e1ec;padding:0 20px 20px;overflow-wrap:anywhere}
+code{display:block;overflow:auto;background:#11273c;color:#99efe1;padding:13px;border-radius:6px;white-space:pre}
+a{color:#00665f}footer{margin-top:30px}button{font-size:13px;padding:6px 10px}
+</style>
+<header><div><small>MICHAELBRISTER &nbsp; / &nbsp; TERRAFORM</small><h1>AzureRM module catalog</h1>
+<p>{{count}} modules &nbsp; · &nbsp; {{released}} released &nbsp; · &nbsp; GitHub sources</p></div></header>
+<main><nav><input id="query" aria-label="Search modules" placeholder="Search by module or dependency">
+<select id="category" aria-label="Category"><option value="">All categories</option>{{categories}}</select>
+<select id="state" aria-label="Release status"><option value="">All statuses</option></select></nav>
+<p id="total" role="status"></p><section id="results"></section>
+<footer><a href="modules.json">Download inventory</a> · <a href="readiness.md">Release order</a> · <a href="coverage.md">Coverage</a> · <a href="dependencies.md">Dependencies</a> · <a href="updates.md">Pin updates</a></footer></main>
+<script type="application/json" id="inventory">{{data}}</script>
+<script>
+const get=id=>document.getElementById(id), data=JSON.parse(get('inventory').textContent);
+function add(parent,tag,text=''){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+for(const s of new Set(data.map(r=>r.status)))add(get('state'),'option',s);
+const pins=d=>Object.entries(d).map(([n,p])=>n+' @ '+p).join(', ')||'None';
+function render(){
+ const q=get('query').value.trim().toLowerCase(), area=get('results');area.replaceChildren();
+ for(const r of data){
+ if(get('category').value && get('category').value!==r.category)continue;
+ if(get('state').value && get('state').value!==r.status)continue;
+ if(![r.name,r.title,r.category,...Object.keys(r.deps)].join(' ').toLowerCase().includes(q))continue;
+ const el=add(area,'details'),top=add(el,'summary');
+ add(top,'b',r.name);add(top,'span',r.category);add(top,'span','CI · '+r.ci);add(top,'em',r.version||r.status);
+ const detail=add(el,'div');detail.className='info';
+ add(detail,'h3',r.title);
+ if(r.version){
+ const snippet='source = "git::'+r.repo+'.git?ref='+r.version+'"';
+ add(detail,'code',snippet);
+ const links=add(detail,'p');links.className='links';
+ const copy=add(links,'button','Copy source');
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(snippet);copy.textContent='Copied'}catch{copy.textContent='Select the source above'}};
+ for(const [label,path] of [['Release docs','/tree/'+r.version],['Current source',''],['Actions','/actions']])add(links,'a',label).href=r.repo+path;
+ add(detail,'p','Release dependencies · '+pins(r.release_deps));
+ }
+ if(!r.version||pins(r.deps)!==pins(r.release_deps))add(detail,'p','Current dependencies · '+pins(r.deps));
+ add(detail,'p','Used by · '+(r.used_by.join(', ')||'None'));
+ if(r.blocked_by.length)add(detail,'p','Waiting on · '+r.blocked_by.join(', '));
+ if(Object.keys(r.changes).length)add(detail,'p','Dependency updates · '+pins(r.changes));
+ add(detail,'p','Configured checks and files · '+Object.keys(r.checks).filter(k=>r.checks[k]).join(', '));
+ }
+ get('total').textContent=area.children.length+' of '+data.length+' modules';
+}
+for(const id of ['query','category','state'])get(id).oninput=render;
+render();
+</script></html>
